@@ -194,9 +194,9 @@ test('planned stakes stay on research cards, respect limits and never move funds
   const underdog = { ...card, decimalOdds: null, plannedStakeCents: 200, selections: card.selections.map((s) => ({ ...s, odds: null })) };
   assert.equal(b(applyCards(ledger(), parseCards({ ...input, cards: [{ book: 'underdog', card: underdog }] }), now), 'underdog').card!.plannedStakeCents, 200);
 });
-test('target pauses new proposals and old cards lose actionable status', () => {
+test('reaching the target does not pause proposals and old cards lose actionable status', () => {
   const l = ledger(); b(l).availableCents = b(l).targetCents;
-  assert.throws(() => applyCards(l, parseCards({ idempotencyKey: 'target', cards: [{ book: 'rebet', card: ready() }] }), now), /target_reached/);
+  assert.equal(b(applyCards(l, parseCards({ idempotencyKey: 'target', cards: [{ book: 'rebet', card: ready() }] }), now)).card!.status, 'ready');
   const active = applyCards(ledger(), parseCards({ idempotencyKey: 'active', cards: [{ book: 'rebet', card: ready() }] }), now);
   const stale = visibleState(active, new Date(now.getTime() + 16 * 60_000)).books.find((x) => x.id === 'rebet')!.card!;
   assert.equal(stale.status, 'research'); assert.equal(stale.proposedStakeCents, 0);
@@ -213,7 +213,7 @@ test('correct_place supersede and reinsert does not double-count day spend or av
   assert.equal(b(l).realizedProfitCents, 0); assert.equal(b(l).targetCents, 60_000); assert.equal(b(l).tickets.length, 1); assert.equal(b(l).tickets[0].id, 'ticket.1');
   assert.equal(b(l).tickets[0].status, 'open'); assert.equal(b(l).tickets[0].returnCents, null); assert.equal(b(l).tickets[0].placedAt, iso);
 });
-test('confirmed placement above the daily cap succeeds when cash, minimum stake, and target allow it', () => {
+test('confirmed placement above the daily cap succeeds when cash and minimum stake allow it', () => {
   let l = applyEvent(ledger(), parseEvent(placed('fliff', 300)), now);
   const extra = placed('fliff', 200); if (extra.type !== 'place') return; extra.ticket.id = 'ticket.overcap'; extra.idempotencyKey = 'placed.overcap';
   l = applyEvent(l, parseEvent(extra), now);
@@ -287,18 +287,18 @@ test('a settled ticket cannot be superseded', () => {
     tickets: [{ id: 'ticket.1', stakeCents: 1000, feesCents: 0, decimalOdds: 1.21, selections: [selection(), selection('Away')], tier: 1 }],
   }), now), /ticket_closed/);
 });
-test('a playthrough book at its target can still take a stake up to the target sum', () => {
-  const paused = ledger(); b(paused).availableCents = b(paused).targetCents;
-  assert.throws(() => applyEvent(paused, parseEvent(placed()), now), /target_reached/);
+test('confirmed stakes record past the target, limited only by available cash', () => {
+  const atTarget = ledger(); b(atTarget).availableCents = b(atTarget).targetCents;
+  assert.equal(b(applyEvent(atTarget, parseEvent(placed()), now)).outstandingCents, 1000);
   const credit = (stake: number, id: string, key: string) => ({ idempotencyKey: key, type: 'place' as const, book: 'novig_credit' as const, occurredAt: iso, note: 'Confirmed playthrough slip', placementConfirmed: true as const, ticket: { id, stakeCents: stake, feesCents: 0, decimalOdds: 2, selections: [selection('Home', 2)], tier: 1 as const, fills: [{ id: `fill.${id}`, quantity: stake / 50, priceCents: 50 }] } });
-  assert.equal(b(ledger(), 'novig_credit').availableCents, b(ledger(), 'novig_credit').targetCents);
   let l = applyEvent(ledger(), parseEvent(credit(600, 'credit.1', 'place.credit.1')), now);
   assert.equal(b(l, 'novig_credit').availableCents, 400); assert.equal(b(l, 'novig_credit').outstandingCents, 600);
   l = applyEvent(l, parseEvent({ idempotencyKey: 'deposit.credit', type: 'adjust', book: 'novig_credit', occurredAt: iso, note: 'Test funds', kind: 'deposit', amountCents: 1000 }), now);
-  assert.throws(() => applyEvent(l, parseEvent(credit(500, 'credit.2', 'place.credit.2')), now), /target_reached/);
-  l = applyEvent(l, parseEvent(credit(400, 'credit.3', 'place.credit.3')), now);
-  assert.equal(b(l, 'novig_credit').outstandingCents, 1000);
-  assert.equal(b(l, 'novig_credit').tickets.reduce((sum, ticket) => sum + ticket.stakeCents, 0), 1000);
+  l = applyEvent(l, parseEvent(credit(500, 'credit.2', 'place.credit.2')), now);
+  assert.throws(() => applyEvent(l, parseEvent(credit(1000, 'credit.3', 'place.credit.3')), now), /insufficient_balance/);
+  l = applyEvent(l, parseEvent(credit(900, 'credit.4', 'place.credit.4')), now);
+  assert.equal(b(l, 'novig_credit').availableCents, 0); assert.equal(b(l, 'novig_credit').outstandingCents, 2000);
+  assert.equal(b(l, 'novig_credit').tickets.reduce((sum, ticket) => sum + ticket.stakeCents, 0), 2000);
 });
 function creditProposalLedger() {
   const l = ledger(); const credit = b(l, 'novig_credit');
@@ -322,11 +322,11 @@ test('ready and planned credit cards can use an untouched playthrough balance eq
     assert.equal(status === 'ready' ? credit.card!.proposedStakeCents : credit.card!.plannedStakeCents, 2500);
   }
 });
-test('credit cards cannot overshoot remaining playthrough even when extra cash is available', () => {
+test('credit cards past the original credit total are limited by the day budget, not the target', () => {
   let l = partialCreditPlacement(creditProposalLedger());
   l = applyEvent(l, parseEvent({ idempotencyKey: 'credit.extra', type: 'adjust', book: 'novig_credit', occurredAt: iso, note: 'Synthetic additional funds', kind: 'deposit', amountCents: 2000 }), now);
   for (const status of ['ready', 'research'] as const) {
-    assert.throws(() => publishCredit(l, creditProposal(status, 1001)), /target_reached/);
+    assert.throws(() => publishCredit(l, creditProposal(status, 1001)), /daily_limit_exceeded/);
     assert.equal(b(publishCredit(l, creditProposal(status, 1000)), 'novig_credit').card!.status, status);
   }
 });
@@ -415,15 +415,11 @@ test('tier fractions cap ready stakes by tier', () => {
   const exact = ready(); exact.tier = 2; exact.proposedStakeCents = 5000; exact.returnCents = 6050; exact.profitCents = 1050;
   assert.equal(b(applyCards(ledger(), parseCards({ idempotencyKey: 'tier2.exact', cards: [{ book: 'rebet', card: exact }] }), now)).card!.proposedStakeCents, 5000);
 });
-test('a settled loss blocks proposals that day and the next Central day, then clears', () => {
+test('a settled loss does not block the next proposal', () => {
   let l = applyEvent(ledger(), parseEvent(placed()), now);
   l = applyEvent(l, parseEvent(settle('lost', 0)), now);
-  assert.throws(() => applyCards(l, parseCards({ idempotencyKey: 'cool.today', cards: [{ book: 'rebet', card: plannedCard() }] }), now), /loss_cooldown/);
-  const day1 = new Date('2026-06-11T15:00:00Z');
-  assert.throws(() => applyCards(l, parseCards({ idempotencyKey: 'cool.next', cards: [{ book: 'rebet', card: { ...plannedCard(), date: '2026-06-11' } }] }), day1), /loss_cooldown/);
-  const day2 = new Date('2026-06-12T15:00:00Z');
-  const cleared = applyCards(l, parseCards({ idempotencyKey: 'cool.clear', cards: [{ book: 'rebet', card: { ...plannedCard(), date: '2026-06-12' } }] }), day2);
-  assert.equal(b(cleared).card!.plannedStakeCents, 1000);
+  const next = applyCards(l, parseCards({ idempotencyKey: 'after.loss', cards: [{ book: 'rebet', card: plannedCard() }] }), now);
+  assert.equal(b(next).card!.plannedStakeCents, 1000);
 });
 test('maxOpenTickets blocks a second proposal while a ticket is open', () => {
   let l = applyEvent(ledger(), parseEvent(policyEvent('rebet', { maxOpenTickets: 1 })), now);

@@ -201,20 +201,10 @@ function stakeLimit(book: InternalBook): number {
 
 function validateStake(book: InternalBook, stakeCents: number, feesCents: number, initial = true, cardTier?: Tier | null): void {
   const cost = stakeCents + feesCents;
-  validateTargetStake(book, stakeCents);
   ensure(!initial || stakeCents >= book.policy.minStakeCents, 'below_minimum_stake');
   ensure(cost <= stakeLimit(book), 'daily_limit_exceeded', 409);
   if (cardTier) ensure(cost <= Math.floor(book.day.bankrollCents * book.policy.tierFractions[cardTier - 1]) - book.day.spentCents, 'daily_limit_exceeded', 409);
   ensure(!initial || cost >= Math.ceil(book.day.bankrollCents * book.policy.minimumBankrollFraction), 'below_minimum_allocation');
-}
-
-function nonVoidStakeCents(book: InternalBook): number {
-  return book.tickets.reduce((sum, ticket) => sum + (ticket.status === 'void' ? 0 : ticket.stakeCents), 0);
-}
-
-function validateTargetStake(book: InternalBook, stakeCents: number): void {
-  if (book.policy.playthrough) ensure(nonVoidStakeCents(book) + stakeCents <= book.targetCents, 'target_reached', 409);
-  else ensure(book.availableCents < book.targetCents, 'target_reached', 409);
 }
 
 // Confirmed slips record cash actually staked. The research cap and Polymarket floor stay on cards, planned stakes, and fills.
@@ -222,7 +212,6 @@ function validateConfirmedPlacement(book: InternalBook, stakeCents: number, fees
   const cost = stakeCents + feesCents;
   ensure(book.availableCents >= cost, 'insufficient_balance', 409);
   ensure(stakeCents >= book.policy.minStakeCents, 'below_minimum_stake');
-  validateTargetStake(book, stakeCents);
 }
 
 function dayBudget(book: InternalBook, at: string): DayBudget {
@@ -284,16 +273,11 @@ function findTicket(book: InternalBook, id: string): Ticket {
 function isOpen(ticket: Ticket): boolean { return ticket.status === 'open' || ticket.status === 'result_pending'; }
 
 function normalizedEvent(event: string): string { return event.trim().toLowerCase(); }
-function previousCentralDay(now: Date): string {
-  return new Date(Date.parse(`${centralDay(now)}T12:00:00.000Z`) - 86_400_000).toISOString().slice(0, 10);
-}
 
 // Desk-proposal guards only: confirmed slips record exactly and never pass through here.
-function validateProposalGuards(ledger: Ledger, book: InternalBook, card: Card, now: Date, siblingEvents: Set<string>): void {
+function validateProposalGuards(ledger: Ledger, book: InternalBook, card: Card, siblingEvents: Set<string>): void {
   ensure(!book.policy.halted, 'book_halted', 409);
   if (book.policy.maxOpenTickets !== undefined) ensure(book.tickets.filter(isOpen).length < book.policy.maxOpenTickets, 'too_many_open_tickets', 409);
-  const cooldownDays = new Set([centralDay(now), previousCentralDay(now)]);
-  ensure(!book.tickets.some((ticket) => ticket.status === 'lost' && ticket.settledAt && cooldownDays.has(centralDay(new Date(ticket.settledAt)))), 'loss_cooldown', 409);
   const openEvents = new Set<string>();
   for (const other of ledger.books) { if (other.id === book.id) continue; for (const ticket of other.tickets) if (isOpen(ticket)) for (const selection of ticket.selections) openEvents.add(normalizedEvent(selection.event)); }
   for (const selection of card.selections) {
@@ -454,7 +438,7 @@ export function applyCards(previous: Ledger, input: PublishCardsRequest, now: Da
     ensure(book && !book.retired, book ? 'book_retired' : 'book_not_found', book ? 409 : 404); rollDay(book, now);
     ensure(entry.card.date === centralDay(now), 'card_day_mismatch');
     const isProposal = entry.card.status === 'ready' || entry.card.plannedStakeCents !== undefined;
-    if (isProposal) validateProposalGuards(ledger, book, entry.card, now, siblingEvents);
+    if (isProposal) validateProposalGuards(ledger, book, entry.card, siblingEvents);
     if (entry.card.status === 'ready') validateReadyCard(book, entry.card, now);
     if (entry.card.plannedStakeCents !== undefined) {
       validateStake(book, entry.card.plannedStakeCents, entry.card.feesCents ?? 0, true, entry.card.tier);
