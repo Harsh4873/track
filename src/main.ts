@@ -45,7 +45,9 @@ function brand() {
 }
 
 function footer() {
-  return el('footer', 'site-footer', text('span', 'All times Central · USD'));
+  const docs = el('a', 'docs-link', 'Docs');
+  docs.href = `${import.meta.env.BASE_URL}documentation/`;
+  return el('footer', 'site-footer', text('span', 'All times Central · USD'), docs);
 }
 
 function skipLink(href: string, label: string, focus?: () => void) {

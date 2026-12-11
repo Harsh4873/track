@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cut">
+<title>Track · Documentation</title>
+<meta name="description" content="A private betting journal: a static, read-only viewer in front of an authenticated ledger API with exact, append-only accounting.">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex,nofollow">
+<style>
+/* harsh.bet docs kit v1. One self-contained page per app; edit --accent per app. */
+:root{
+  --accent:#2e6b4b;--accent-ink:var(--accent);
+  --bg:#f7f7f5;--panel:#ffffff;--panel-2:#f1f1ee;--ink:#17181b;--ink-2:#4a4d55;--ink-3:#7a7e88;
+  --line:#e3e3df;--code:#f3f2ee;--shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.05);
+  --soft:color-mix(in oklab,var(--accent) 12%,transparent);
+  --soft-2:color-mix(in oklab,var(--accent) 22%,transparent);
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --r:14px;
+}
+@media (prefers-color-scheme:dark){:root{--accent-ink:color-mix(in oklab,var(--accent) 50%,#fff);
+  --bg:#0e0f12;--panel:#16181d;--panel-2:#1c1f25;--ink:#eceef2;--ink-2:#b7bcc6;--ink-3:#868c98;
+  --line:#272b33;--code:#1b1e24;--shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);
+}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--sans);overflow-x:hidden}
+a{color:var(--accent-ink);text-underline-offset:2px}
+a:hover{text-decoration-thickness:2px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.skip{position:absolute;left:-999px}.skip:focus{left:12px;top:12px;z-index:9;background:var(--panel);padding:8px 12px}
+
+/* top bar */
+.bar{position:sticky;top:0;z-index:5;backdrop-filter:saturate(1.4) blur(10px);-webkit-backdrop-filter:saturate(1.4) blur(10px);
+  background:color-mix(in oklab,var(--bg) 82%,transparent);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+.bar-in{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:10px 20px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:650;color:var(--ink);text-decoration:none;min-width:0}
+.dot{width:22px;height:22px;border-radius:7px;background:var(--accent);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25);flex:none}
+.brand small{color:var(--ink-3);font-weight:500}
+.bar .sp{flex:1}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;border:1px solid var(--line);
+  background:var(--panel);color:var(--ink);text-decoration:none;font-size:14px;font-weight:550;white-space:nowrap}
+.btn:hover{border-color:var(--accent-ink)}
+.btn.primary{background:var(--accent);border-color:var(--accent-ink);color:#fff}
+
+/* hero */
+.hero{max-width:1180px;margin:0 auto;padding:44px 20px 8px}
+.eyebrow{display:inline-flex;gap:8px;align-items:center;font:600 12px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;
+  color:var(--accent-ink);background:var(--soft);padding:7px 10px;border-radius:999px}
+.hero h1{font-size:clamp(32px,6vw,54px);line-height:1.05;letter-spacing:-.02em;margin:16px 0 10px}
+.hero p.lede{font-size:clamp(17px,2.2vw,20px);color:var(--ink-2);max-width:760px;margin:0}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.chip{font-size:13px;padding:5px 10px;border-radius:999px;background:var(--panel);border:1px solid var(--line);color:var(--ink-2)}
+
+/* layout */
+.wrap{max-width:1180px;margin:0 auto;padding:24px 20px 80px;display:grid;grid-template-columns:220px minmax(0,1fr);gap:48px}
+nav.toc{position:sticky;top:76px;align-self:start;max-height:calc(100vh - 96px);overflow:auto;font-size:14px}
+nav.toc b{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-3);margin-bottom:8px}
+nav.toc a{display:block;padding:6px 10px;border-left:2px solid var(--line);color:var(--ink-2);text-decoration:none}
+nav.toc a.on{color:var(--ink);border-left-color:var(--accent-ink);background:var(--soft);border-radius:0 8px 8px 0}
+nav.toc details summary{display:none}
+main{min-width:0}
+section{scroll-margin-top:80px;padding-top:8px;margin-bottom:56px}
+h2{font-size:clamp(24px,3.2vw,30px);letter-spacing:-.01em;margin:0 0 6px;display:flex;align-items:center;gap:10px}
+h2 .n{font:600 13px/1 var(--mono);color:var(--accent-ink);background:var(--soft);padding:6px 8px;border-radius:8px}
+h3{font-size:19px;margin:28px 0 8px}
+h4{font-size:15px;margin:18px 0 6px;color:var(--ink-2);text-transform:uppercase;letter-spacing:.06em}
+.sub{color:var(--ink-2);margin:0 0 18px}
+p,li{color:var(--ink)}
+ul,ol{padding-left:22px}
+li+li{margin-top:4px}
+hr{border:0;border-top:1px solid var(--line);margin:28px 0}
+
+/* cards */
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));margin:18px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px 16px 14px;box-shadow:var(--shadow)}
+.card h4{margin:0 0 6px;text-transform:none;letter-spacing:0;font-size:16px;color:var(--ink)}
+.card p{margin:0;color:var(--ink-2);font-size:15px}
+.card .ico{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--soft);color:var(--accent-ink);margin-bottom:10px;font-size:18px}
+.stat{font:700 clamp(24px,3vw,30px)/1.1 var(--sans);letter-spacing:-.02em}
+.stat+small{color:var(--ink-3);font-size:13px}
+
+/* flow diagram */
+.flow{display:flex;align-items:stretch;gap:0;margin:20px 0;overflow-x:auto;padding-bottom:4px}
+.flow .step{flex:1 1 0;min-width:150px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px;position:relative}
+.flow .step b{display:block;font-size:15px}
+.flow .step span{display:block;color:var(--ink-2);font-size:13.5px;margin-top:4px}
+.flow .step .k{font:600 11px/1 var(--mono);color:var(--accent-ink);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px;display:block}
+.flow .arrow{flex:0 0 28px;display:grid;place-items:center;color:var(--ink-3)}
+.flow .arrow::before{content:"→";font-size:20px}
+@media (max-width:760px){.flow{flex-direction:column}.flow .arrow{flex-basis:26px}.flow .arrow::before{content:"↓"}}
+
+/* callouts */
+.note{border:1px solid var(--soft-2);background:var(--soft);border-radius:var(--r);padding:14px 16px;margin:18px 0}
+.note.warn{border-color:color-mix(in oklab,#d97706 40%,transparent);background:color-mix(in oklab,#d97706 10%,transparent)}
+.note b:first-child{display:block;margin-bottom:2px}
+.note p{margin:4px 0 0}
+
+/* math */
+.eq{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:10px;padding:14px 16px;margin:14px 0;overflow-x:auto}
+.eq math{font-size:1.15em}
+.eq .cap{display:block;font-size:13px;color:var(--ink-3);margin-top:8px}
+math{font-family:"STIX Two Math","Cambria Math","Latin Modern Math",serif}
+
+/* tables */
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);margin:16px 0;background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3);background:var(--panel-2)}
+tr:last-child td{border-bottom:0}
+td code,li code,p code{font:13.5px var(--mono);background:var(--code);padding:1px 5px;border-radius:5px;word-break:break-word}
+pre{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:14px;overflow-x:auto;font:13px/1.55 var(--mono)}
+
+/* key-value + tags */
+dl.kv{display:grid;grid-template-columns:max-content 1fr;gap:6px 18px;margin:14px 0}
+dl.kv dt{font-weight:600}
+dl.kv dd{margin:0;color:var(--ink-2)}
+@media (max-width:560px){dl.kv{grid-template-columns:1fr}dl.kv dd{margin-bottom:8px}}
+.tag{display:inline-block;font:600 12px/1 var(--sans);padding:5px 8px;border-radius:6px;background:var(--panel-2);border:1px solid var(--line);color:var(--ink-2);margin:2px 4px 2px 0}
+.tag.a{background:var(--soft);border-color:var(--soft-2);color:var(--accent-ink)}
+
+/* numbered steps */
+ol.steps{list-style:none;padding:0;counter-reset:s;margin:16px 0}
+ol.steps>li{counter-increment:s;position:relative;padding:2px 0 14px 44px;margin:0}
+ol.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;background:var(--soft);color:var(--accent-ink);font:700 13px/28px var(--sans);text-align:center}
+ol.steps>li::after{content:"";position:absolute;left:13.5px;top:32px;bottom:2px;width:1px;background:var(--line)}
+ol.steps>li:last-child::after{display:none}
+
+/* faq */
+details.faq{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:10px 0}
+details.faq summary{cursor:pointer;font-weight:600;list-style:none}
+details.faq summary::-webkit-details-marker{display:none}
+details.faq summary::after{content:"+";float:right;color:var(--ink-3)}
+details.faq[open] summary::after{content:"–"}
+figure{margin:18px 0}
+figure svg{max-width:100%;height:auto;display:block}
+figcaption{font-size:13px;color:var(--ink-3);margin-top:6px}
+
+footer{border-top:1px solid var(--line);color:var(--ink-3);font-size:14px}
+footer .in{max-width:1180px;margin:0 auto;padding:24px 20px calc(32px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}
+
+/* phone */
+@media (max-width:900px){
+  .wrap{grid-template-columns:1fr;gap:12px;padding-top:12px}
+  nav.toc{position:static;max-height:none}
+  nav.toc details{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+  nav.toc details summary{display:block;cursor:pointer;font-weight:600}
+  nav.toc b{display:none}
+  nav.toc details[open] summary{margin-bottom:8px}
+  .hero{padding-top:28px}
+  .brand small{display:none}
+}
+@media print{.bar,nav.toc{display:none}.wrap{display:block}body{background:#fff}}
+</style>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="bar"><div class="bar-in">
+  <a class="brand" href="../"><span class="dot" aria-hidden="true"></span>Track <small>Documentation</small></a>
+  <span class="sp"></span>
+  <a class="btn primary" href="../">Open Track</a>
+</div></header>
+
+<div class="hero">
+  <span class="eyebrow">Documentation</span>
+  <h1>Track</h1>
+  <p class="lede">A private betting journal: a static, read-only viewer in front of an authenticated ledger API with exact, append-only accounting.</p>
+  <div class="meta"><span class="chip">harsh.bet/track</span><span class="chip">Updated December 11, 2026</span></div>
+</div>
+
+<div class="wrap">
+  <nav class="toc" aria-label="On this page"><details open><summary>Contents</summary><b>On this page</b>
+    <!-- TOC links are filled in by the script below from the section headings -->
+  </details></nav>
+  <main id="content">
+    <section id="overview">
+      <h2>Overview</h2>
+      <p class="sub">Track is a private betting journal. The page at <code>/track/</code> is a static shell with no records in it; every balance, ticket and daily card lives behind a separately authenticated API and appears only after the owner unlocks the journal with an access code.</p>
+      <div class="grid">
+        <div class="card"><div class="ico" aria-hidden="true">▤</div><h4>Ledgers</h4><p>One tab per betting app or exchange, each with its own balance, open exposure, realized profit and growth goal.</p></div>
+        <div class="card"><div class="ico" aria-hidden="true">✎</div><h4>Tickets</h4><p>Every confirmed placement, newest first, with stake, fees, the accepted price, the confirmed return and the net result.</p></div>
+        <div class="card"><div class="ico" aria-hidden="true">◇</div><h4>Daily card</h4><p>The day's proposal for each ledger: a proposed bet, a research note, or an explicit no-bet, with its checks and sources.</p></div>
+        <div class="card"><div class="ico" aria-hidden="true">⚿</div><h4>Read-only viewer</h4><p>The browser can only read. Every write goes through a separate service credential that never touches the page.</p></div>
+      </div>
+      <div class="note"><b>Recommendations are not wagers</b><p>A card is only a proposal. Money moves in the ledger only when a placement is explicitly confirmed, and results count only after the app's own settlement is confirmed. Track never places a bet or an order.</p></div>
+    </section>
+
+    <section id="use">
+      <h2>How to use it</h2>
+      <ol class="steps">
+        <li><b>Unlock.</b> Enter the access code and press <em>Open journal</em>. The code is checked on the server; the page never knows it.</li>
+        <li><b>Pick a ledger.</b> Use the tabs, or the arrow keys, <code>Home</code> and <code>End</code> once a tab has focus.</li>
+        <li><b>Read the card and tickets.</b> Open a ticket with <em>View details</em> to see each selection, the accepted multiple, the confirmed return and its reference.</li>
+        <li><b>Lock when done.</b> <em>Lock</em> ends the session on the server. Closing or leaving the page also clears it in the browser.</li>
+      </ol>
+      <div class="flow">
+        <div class="step"><span class="k">Browser</span><b>Access code</b><span>Sent once over HTTPS</span></div>
+        <div class="arrow" aria-hidden="true"></div>
+        <div class="step"><span class="k">API</span><b>Verify</b><span>Rate-limited, checked against a salted hash</span></div>
+        <div class="arrow" aria-hidden="true"></div>
+        <div class="step"><span class="k">API</span><b>Session</b><span>Random token, read-only, 12 hours</span></div>
+        <div class="arrow" aria-hidden="true"></div>
+        <div class="step"><span class="k">Browser</span><b>Journal</b><span>Token kept in memory; refreshes every minute</span></div>
+      </div>
+      <p>The journal refreshes every 60 seconds while the tab is visible, again whenever you come back to the tab, and on <em>Refresh</em>. Each request times out after 20 seconds. All times are shown in US Central time and all amounts in US dollars. The theme toggle switches light and dark; otherwise the page follows the system.</p>
+    </section>
+
+    <section id="features">
+      <h2>Features in detail</h2>
+      <h3>Ledger header</h3>
+      <div class="tbl"><table>
+        <thead><tr><th>Figure</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td>Available</td><td>Cash recorded as free to use in that app (shown as <em>Available credit</em> for promotional credit that must be played through)</td></tr>
+          <tr><td>Outstanding</td><td>Total stake on tickets that are not settled yet</td></tr>
+          <tr><td>Realized P&amp;L</td><td>Settled returns minus stakes and fees</td></tr>
+          <tr><td>Staked today</td><td>Stake placed during the current Central day</td></tr>
+          <tr><td>Growth</td><td>Progress from the available balance toward the ledger's goal, as a bar. For playthrough credit it shows credit used instead.</td></tr>
+        </tbody>
+      </table></div>
+      <h3>Tickets</h3>
+      <p>Each ticket shows a status, <span class="tag">Open</span><span class="tag">Pending</span><span class="tag">Won</span><span class="tag">Lost</span><span class="tag">Void</span><span class="tag">Cashed</span>, with a soft green or red wash on settled rows. <em>Pending</em> means a result is known but the app's own settlement is not confirmed yet; a banner counts how many are waiting.</p>
+      <h3>The daily card</h3>
+      <div class="grid">
+        <div class="card"><span class="tag a">Proposed</span><p>A fully checked proposal: stake, total return, potential profit, fees, and "Proposed, not placed."</p></div>
+        <div class="card"><span class="tag a">Research</span><p>Still being checked. May carry a planned stake with an estimated return, to use only if the app's live price is acceptable.</p></div>
+        <div class="card"><span class="tag a">No bet</span><p>A deliberate pass, kept on the record like any other decision.</p></div>
+      </div>
+      <p>Every selection lists the event, the pick, the market, the start time and the quoted price as American odds with its implied probability. Cards also list their checks (conditions that would cancel them) and their sources, which open in a new tab without a referrer. A proposed card whose quote has aged out, whose market has started, or that is from an earlier day is shown as <em>Recheck required</em> and its stake is hidden.</p>
+    </section>
+
+    <section id="how">
+      <h2>How it works</h2>
+      <h3>Architecture</h3>
+      <div class="flow">
+        <div class="step"><span class="k">GitHub Pages</span><b>Static shell</b><span>TypeScript + Vite, no records, no secrets</span></div>
+        <div class="arrow" aria-hidden="true"></div>
+        <div class="step"><span class="k">Cloud Function</span><b>Track API</b><span>One HTTPS function, small and capped</span></div>
+        <div class="arrow" aria-hidden="true"></div>
+        <div class="step"><span class="k">Firestore</span><b>Private namespace</b><span>Reachable only by the server; client rules deny it</span></div>
+      </div>
+      <p>The shell and the API deploy separately. The shared types in <code>shared/types.ts</code> describe the API's inputs and the state it returns; <code>functions/src/domain.ts</code> holds all the accounting and validation; <code>functions/src/service.ts</code> handles routing and authentication.</p>
+      <div class="tbl"><table>
+        <thead><tr><th>Endpoint</th><th>Who</th><th>What</th></tr></thead>
+        <tbody>
+          <tr><td><code>POST /v1/session</code></td><td>Browser</td><td>Exchange the access code for a read-only session</td></tr>
+          <tr><td><code>DELETE /v1/session</code></td><td>Browser</td><td>Lock: delete the session</td></tr>
+          <tr><td><code>GET /v1/state</code></td><td>Browser or updater</td><td>The visible journal: ledgers, recent tickets, cards</td></tr>
+          <tr><td><code>POST /v1/bootstrap</code></td><td>Updater</td><td>Create the ledger once, with opening balances, goals and policies</td></tr>
+          <tr><td><code>POST /v1/events</code></td><td>Updater</td><td>Append one accounting event</td></tr>
+          <tr><td><code>POST /v1/cards</code></td><td>Updater</td><td>Publish the day's cards</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3>Ledger accounting</h3>
+      <p>Every amount is an integer number of cents, never a float. A ticket's return includes its stake. Each ledger keeps four running figures: available <i>A</i>, outstanding <i>O</i>, realized profit <i>P</i>, and a per-day budget.</p>
+      <div class="eq">
+        <math display="block"><mtext>place:</mtext><mspace width="1em"/><mi>A</mi><mo>−=</mo><mi>s</mi><mo>+</mo><msub><mi>f</mi><mi>p</mi></msub><mspace width="1.5em"/><mi>O</mi><mo>+=</mo><mi>s</mi></math>
+        <span class="cap">s = stake, f<sub>p</sub> = placement fees. Requires A ≥ s + f<sub>p</sub> and the ledger's minimum stake.</span>
+      </div>
+      <div class="eq">
+        <math display="block"><mtext>settle:</mtext><mspace width="1em"/><mi>A</mi><mo>+=</mo><mi>R</mi><mo>−</mo><msub><mi>f</mi><mi>s</mi></msub><mspace width="1.5em"/><mi>O</mi><mo>−=</mo><mi>s</mi><mspace width="1.5em"/><mi>P</mi><mo>+=</mo><mo>(</mo><mi>R</mi><mo>−</mo><msub><mi>f</mi><mi>s</mi></msub><mo>)</mo><mo>−</mo><mi>s</mi><mo>−</mo><msub><mi>f</mi><mi>p</mi></msub></math>
+        <span class="cap">R = confirmed return (0 for a loss), f<sub>s</sub> = settlement fee. The ticket's net result is R − s − (f<sub>p</sub> + f<sub>s</sub>).</span>
+      </div>
+      <p>On exchanges a ticket is built from fills, and its stake must equal what the fills cost:</p>
+      <div class="eq">
+        <math display="block"><mi>s</mi><mo>=</mo><mi>round</mi><mo>(</mo><munder><mo>∑</mo><mi>k</mi></munder><msub><mi>q</mi><mi>k</mi></msub><mo>·</mo><msub><mi>p</mi><mi>k</mi></msub><mo>)</mo></math>
+        <span class="cap">q = contracts filled, p = price per contract in cents. Later fills add to the stake and outstanding the same way.</span>
+      </div>
+      <h4>Event types</h4>
+      <div class="tbl"><table>
+        <thead><tr><th>Event</th><th>Effect</th></tr></thead>
+        <tbody>
+          <tr><td><code>place</code></td><td>Records a confirmed slip. Must carry an explicit placement confirmation.</td></tr>
+          <tr><td><code>fill</code></td><td>Adds exchange fills to an open ticket.</td></tr>
+          <tr><td><code>result</code></td><td>Marks a ticket <em>Pending</em> with a note. No money moves.</td></tr>
+          <tr><td><code>settle</code></td><td>Closes a ticket as won, lost, void or cashed out. Must carry an explicit app-settlement confirmation. A loss must have zero return.</td></tr>
+          <tr><td><code>adjust</code></td><td>Deposit (positive), withdrawal (negative) or a correction that references an earlier event.</td></tr>
+          <tr><td><code>balance_report</code></td><td>Records a reported balance. It must name the balance it expects to replace, so a stale report is rejected.</td></tr>
+          <tr><td><code>correct_settlement</code></td><td>Re-settles a closed ticket; only the difference in credit moves.</td></tr>
+          <tr><td><code>correct_place</code></td><td>Supersedes open tickets (refunding their cost) and/or records corrected ones, with a reference.</td></tr>
+          <tr><td><code>open_book</code>, <code>update_policy</code>, <code>retire_book</code></td><td>Ledger lifecycle. A ledger can retire only with no open tickets or exposure.</td></tr>
+        </tbody>
+      </table></div>
+      <p>History is append-only: mistakes are fixed with a correction event that points at the original, never by rewriting it. No event may move a balance below zero, be dated in the future, or be dated before the ledger began.</p>
+
+      <h3>Daily budget and staking limits</h3>
+      <p>Each ledger keeps a budget per Central calendar day. When the day rolls over, the day's bankroll <i>B</i> is fixed at the available balance, and spend <i>S</i> (stake plus fees) starts at zero. A proposed stake <i>c</i> (stake plus fees) must satisfy:</p>
+      <div class="eq">
+        <math display="block"><mi>c</mi><mo>≤</mo><mo>max</mo><mo>(</mo><mn>0</mn><mo>,</mo><mspace width="0.3em"/><mo>min</mo><mo>(</mo><mi>A</mi><mo>−</mo><mi>F</mi><mo>,</mo><mspace width="0.4em"/><mo>⌊</mo><mi>B</mi><mo>·</mo><msub><mi>α</mi><mi>max</mi></msub><mo>⌋</mo><mo>−</mo><mi>S</mi><mo>,</mo><mspace width="0.4em"/><mi>C</mi><mo>−</mo><mi>S</mi><mo>)</mo><mo>)</mo></math>
+        <span class="cap">F = reserve floor, α<sub>max</sub> = maximum share of the day's bankroll, C = daily cap (each optional, set per ledger).</span>
+      </div>
+      <div class="eq">
+        <math display="block"><mi>c</mi><mo>≤</mo><mo>⌊</mo><mi>B</mi><mo>·</mo><msub><mi>τ</mi><mi>t</mi></msub><mo>⌋</mo><mo>−</mo><mi>S</mi><mspace width="2em"/><mi>c</mi><mo>≥</mo><mo>⌈</mo><mi>B</mi><mo>·</mo><msub><mi>α</mi><mi>min</mi></msub><mo>⌉</mo></math>
+        <span class="cap">A card has a confidence tier t ∈ {1, 2, 3}; each tier has its own share τ<sub>t</sub> of the bankroll, and every proposal must clear a minimum share α<sub>min</sub>.</span>
+      </div>
+      <p>These limits apply to proposals. A confirmed slip records what was actually staked; it only has to be covered by the available balance and meet the minimum stake. A placement recorded late for an earlier day counts against that day's budget, and only if that day's budget already exists.</p>
+
+      <h3>What a proposed card must prove</h3>
+      <ul>
+        <li>A tier, at least one source and at least one cancelling condition.</li>
+        <li>Verification flags: the actual app price, the settlement rules, essential lineups, the combined price and a correlation review are all checked. A comparison quote from another site is never enough.</li>
+        <li>Every market is still in the future, and every quote is younger than the ledger's maximum quote age.</li>
+        <li>The number of selections and the price fall inside the ledger's policy, including per-leg implied-probability bounds where set.</li>
+        <li>No event already has open exposure on another ledger, or on another card in the same batch.</li>
+        <li>The ledger is not halted and is under its open-ticket limit.</li>
+        <li>The arithmetic matches:</li>
+      </ul>
+      <div class="eq">
+        <math display="block"><mi>R</mi><mo>=</mo><mi>round</mi><mo>(</mo><mi>s</mi><mo>·</mo><mi>d</mi><mo>)</mo><mspace width="2em"/><mi>profit</mi><mo>=</mo><mi>R</mi><mo>−</mo><mi>s</mi><mo>−</mo><mi>f</mi></math>
+        <span class="cap">d = decimal odds. Cards that are not proposals must carry a zero stake and no return or profit.</span>
+      </div>
+      <h3>Displayed prices</h3>
+      <div class="eq">
+        <math display="block"><mtext>American</mtext><mo>=</mo><mrow><mo>{</mo><mtable columnalign="left"><mtr><mtd><mo>+</mo><mn>100</mn><mo>(</mo><mi>d</mi><mo>−</mo><mn>1</mn><mo>)</mo></mtd><mtd><mi>d</mi><mo>≥</mo><mn>2</mn></mtd></mtr><mtr><mtd><mo>−</mo><mfrac><mn>100</mn><mrow><mi>d</mi><mo>−</mo><mn>1</mn></mrow></mfrac></mtd><mtd><mi>d</mi><mo>&lt;</mo><mn>2</mn></mtd></mtr></mtable></mrow><mspace width="2em"/><mtext>implied</mtext><mo>=</mo><mfrac><mn>100</mn><mi>d</mi></mfrac><mo>%</mo></math>
+        <span class="cap">Rounded to whole numbers. The implied percentage is the price's own number, not a validated likelihood.</span>
+      </div>
+      <div class="eq">
+        <math display="block"><mtext>growth</mtext><mo>=</mo><mo>clamp</mo><mo>(</mo><mfrac><mi>E</mi><mi>T</mi></mfrac><mo>×</mo><mn>100</mn><mo>,</mo><mspace width="0.3em"/><mn>0</mn><mo>,</mo><mspace width="0.3em"/><mn>100</mn><mo>)</mo></math>
+        <span class="cap">E = available balance (for playthrough credit, the total of non-void stakes), T = the ledger's goal.</span>
+      </div>
+
+      <h3>Idempotency and storage</h3>
+      <p>Every write carries an idempotency key. Inside one Firestore transaction the API reads the ledger and the key's record, applies the change, and stores both the new ledger and an event record holding a hash of the request. The same key with the same body returns the current state without applying twice; the same key with a different body is rejected as a conflict. Corrections must reference an existing event for the same ledger and ticket.</p>
+      <p>The ledger document keeps recent tickets only (up to 50 per ledger, dropping the oldest settled ones first), so it stays well under Firestore's document limit; every ticket version is also written to its own record, so nothing is lost.</p>
+    </section>
+
+    <section id="security">
+      <h2>Authentication and privacy</h2>
+      <div class="grid">
+        <div class="card"><h4>Two credentials</h4><p>A browser session can only read state and lock itself. A long service credential, held by the owner's updater outside the repo, is the only thing that can write.</p></div>
+        <div class="card"><h4>Access code</h4><p>Checked against a salted scrypt hash with a constant-time comparison. Attempts are limited per (hashed) address and globally in short time windows.</p></div>
+        <div class="card"><h4>Sessions</h4><p>48 random bytes, valid 12 hours. The server stores only a SHA-256 hash of the token. The browser keeps it in memory only.</p></div>
+        <div class="card"><h4>Transport</h4><p>Tokens go in a custom bearer header, never cookies. Only the site's own origin is allowed cross-origin. Responses are never cached.</p></div>
+      </div>
+      <ul>
+        <li>The page stores one thing in the browser: the light or dark theme choice. No token, code or record is ever written to storage.</li>
+        <li>Leaving or reloading the page, session expiry, or any 401 or 403 response returns to the lock screen and clears the token and records from memory.</li>
+        <li>A content security policy lets the page load only its own scripts and talk only to the API. The shell is marked <code>noindex</code> and sends no referrer.</li>
+        <li>The UI builds all content as DOM text, never HTML strings, and source links must be plain <code>http(s)</code> without embedded credentials.</li>
+        <li>Balances, goals, staking policies and tickets enter only through the service API. They are not in the repository or the built site, and a build check fails if any secret-looking material appears in the bundle.</li>
+        <li>Requests over 250 KB are refused. Unexpected errors return a generic "service unavailable" without details.</li>
+      </ul>
+    </section>
+
+    <section id="dev">
+      <h2>Deploy and development</h2>
+      <dl class="kv">
+        <dt>Repo</dt><dd><code>track</code>, a pnpm workspace: the shell at the root and the API in <code>functions/</code>.</dd>
+        <dt>Stack</dt><dd>Node 22, pnpm 11, TypeScript, Vite 7; Firebase Functions and Admin SDK for the API.</dd>
+        <dt>Tests</dt><dd>Node's test runner: accounting, validation, idempotency and authentication against an in-memory store; plus front-end checks on formatting, storage use, theme palettes and contrast.</dd>
+      </dl>
+      <div class="flow">
+        <div class="step"><span class="k">1</span><b>Push to main</b><span>or run by hand</span></div>
+        <div class="arrow" aria-hidden="true"></div>
+        <div class="step"><span class="k">2</span><b><code>pnpm upcheck</code></b><span>Typecheck, tests, build, artifact check</span></div>
+        <div class="arrow" aria-hidden="true"></div>
+        <div class="step"><span class="k">3</span><b>Pages</b><span>Shell deployed to GitHub Pages</span></div>
+      </div>
+      <pre>pnpm install --frozen-lockfile
+pnpm upcheck     # typecheck + test + build + scripts/check-artifact.mjs</pre>
+      <p>The API is deployed on its own with the Firebase CLI, only the Track functions codebase. The artifact check confirms asset paths under <code>/track/</code>, no CNAME, and no secret names or private-key material in the bundle. This page is <code>public/documentation/index.html</code>.</p>
+    </section>
+
+    <section id="limits">
+      <h2>Limits and FAQ</h2>
+      <ul>
+        <li>The browser is a viewer. There is no way to add or edit records from the page.</li>
+        <li>The journal shows recent tickets per ledger; the full history stays in private server storage.</li>
+        <li>Days, budgets and timestamps follow US Central time.</li>
+        <li>Odds-implied probability is shown as information, never as a forecast.</li>
+      </ul>
+      <details class="faq"><summary>Why did I get sent back to the lock screen?</summary><p>The session expired after 12 hours, you pressed Lock, you left or reloaded the page, or the server rejected the token. Enter the code again.</p></details>
+      <details class="faq"><summary>What does "Too many attempts" mean?</summary><p>The code was tried too often in a short window. The message says how many minutes to wait.</p></details>
+      <details class="faq"><summary>Why is a card marked "Recheck required"?</summary><p>Its quote is older than the ledger allows, a market already started, or it is from an earlier day. A stale proposal is never shown as actionable.</p></details>
+    </section>
+  </main>
+</div>
+
+<footer><div class="in">
+  <span>Track · harsh.bet</span>
+  <a href="../">Back to Track</a>
+  <a href="https://github.com/Harsh4873/track">Source on GitHub</a>
+</div></footer>
+
+<script>
+(function(){
+  var nav=document.querySelector('nav.toc details'),secs=[].slice.call(document.querySelectorAll('main section[id]'));
+  secs.forEach(function(s,i){
+    var h=s.querySelector('h2');if(!h)return;
+    if(!h.querySelector('.n')){var n=document.createElement('span');n.className='n';n.textContent=String(i+1).padStart(2,'0');h.prepend(n)}
+    var a=document.createElement('a');a.href='#'+s.id;a.textContent=h.textContent.replace(/^\d+/,'').trim();nav.appendChild(a);
+  });
+  if(matchMedia('(max-width:900px)').matches)nav.open=false;
+  nav.addEventListener('click',function(e){if(e.target.tagName==='A'&&matchMedia('(max-width:900px)').matches)nav.open=false});
+  var links=[].slice.call(nav.querySelectorAll('a'));
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){links.forEach(function(l){l.classList.toggle('on',l.getAttribute('href')==='#'+e.target.id)})}})},{rootMargin:'-20% 0px -70% 0px'});
+    secs.forEach(function(s){io.observe(s)});
+  }
+})();
+</script>
+</body>
+</html>
