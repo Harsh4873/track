@@ -14,7 +14,7 @@ test('unpriceable legs do not invent an implied percent', () => {
   assert.equal(priceLabel(Number.NaN), 'Unpriced');
   assert.equal(priceLabel(0), 'Unpriced');
   assert.equal(priceLabel(1), 'Unpriced');
-  assert.equal(priceLabel(2.15), '+115 · 46.5% implied');
+  assert.equal(priceLabel(2.15), '+115, 46.5% implied');
 });
 test('display formats cents and growth progress without invalid percentages', () => { assert.equal(money(12345), '$123.45'); assert.equal(progress(100, 50, 1000), 15); assert.equal(progress(999, 999, 0), 0); });
 test('source links reject executable URLs and embedded credentials', () => { assert.equal(safeSourceUrl('javascript:alert(1)'), null); assert.equal(safeSourceUrl('https://user:pass@example.com'), null); assert.equal(safeSourceUrl('https://example.com'), 'https://example.com/'); });
@@ -72,7 +72,7 @@ test('theme follows the system until the toggle stores an explicit light or dark
   env.theme.initTheme();
   assert.equal(env.root.dataset.theme, 'dark'); assert.deepEqual(env.metas.map((meta) => meta.content), ['#101719', '#101719']);
   env.system(true);
-  assert.equal(env.root.dataset.theme, 'light'); assert.deepEqual(env.metas.map((meta) => meta.content), ['#f6f4ef', '#f6f4ef']);
+  assert.equal(env.root.dataset.theme, 'light'); assert.deepEqual(env.metas.map((meta) => meta.content), ['#f5f6f6', '#f5f6f6']);
   const toggle = env.theme.themeToggle();
   assert.equal(toggle.id, 'theme-toggle'); assert.equal(toggle.type, 'button'); assert.equal(toggle.textContent, '☾');
   assert.equal(toggle.title, 'Switch to dark mode'); assert.equal(toggle.attrs['aria-label'], 'Switch to dark mode');
@@ -192,7 +192,7 @@ test('journal refresh keeps focus targets and does not hide the tab panel ring',
   assert.match(css, /touch-action:pan-y pinch-zoom/);
   assert.match(css, /max-height:760px/);
   assert.doesNotMatch(css, /\.ticket-amounts\{[^}]*white-space:nowrap/);
-  assert.match(css, /\.ticket-net\{[^}]*font-size:12px/);
+  assert.match(css, /\.ticket-net\{[^}]*font-size:14px/);
   assert.match(css, /color-mix\(in srgb,var\(--positive\) 6%/);
   assert.match(css, /color-mix\(in srgb,currentColor 8%/);
 });

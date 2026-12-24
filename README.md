@@ -18,4 +18,6 @@ The updater reads an owner-only credential file outside the repository. `scripts
 
 Cards remain proposals until placement is explicitly confirmed. Calculated outcomes remain pending until actual app settlement is confirmed. Entries use integer cents, idempotency keys and transactions. Returns include the stake; realized profit deducts stake and fees. Append corrections with a reference and explanation instead of rewriting history. Recent tickets are returned in the dashboard; complete tickets and events remain in private server storage.
 
+The endpoints, event types, formulas and stake limits are in [docs/ACCOUNTING.md](docs/ACCOUNTING.md).
+
 Each daily run checks current source availability, offered prices, settlement terms, lineup dependencies, correlations and the private loss-review log before proposing any stake. Missing required evidence produces a no-bet record. Odds-implied probability is never described as a validated likelihood. Review losses against the information available before placement; distinguish process mistakes, missing evidence and ordinary outcome uncertainty. Do not change selection rules based on a single result or increase stakes to recover losses.

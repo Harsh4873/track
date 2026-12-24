@@ -1,0 +1,31 @@
+{
+  "name": "Track",
+  "short_name": "Track",
+  "description": "A private betting journal. An access code is needed to open it.",
+  "id": "/track/",
+  "start_url": "/track/",
+  "scope": "/track/",
+  "display": "standalone",
+  "background_color": "#f5f6f6",
+  "theme_color": "#f5f6f6",
+  "icons": [
+    {
+      "src": "/track/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/track/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/track/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

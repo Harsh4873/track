@@ -1,7 +1,7 @@
 type Theme = 'light' | 'dark';
 
 const storageKey = 'track-theme';
-const backgrounds: Record<Theme, string> = { dark: '#101719', light: '#f6f4ef' };
+const backgrounds: Record<Theme, string> = { dark: '#101719', light: '#f5f6f6' };
 let chosen: Theme | null = null;
 
 function storedTheme(): Theme | null {

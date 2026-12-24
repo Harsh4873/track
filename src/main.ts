@@ -39,15 +39,18 @@ function button(label: string, className: string, action: () => void): HTMLButto
 }
 
 function brand() {
-  const mark = el('span', 'brand-mark', 't');
-  mark.setAttribute('aria-hidden', 'true');
-  return el('div', 'brand', mark, text('span', 'track', 'brand-name'));
+  const mark = el('img', 'brand-mark');
+  mark.src = `${import.meta.env.BASE_URL}favicon.png`;
+  mark.width = 36;
+  mark.height = 36;
+  mark.alt = '';
+  return el('div', 'brand', mark, text('span', 'Track', 'brand-name'));
 }
 
-function footer() {
-  const docs = el('a', 'docs-link', 'Docs');
-  docs.href = `${import.meta.env.BASE_URL}documentation/`;
-  return el('footer', 'site-footer', text('span', 'All times Central · USD'), docs);
+function footer(open: boolean) {
+  const help = el('a', 'docs-link', 'Help');
+  help.href = `${import.meta.env.BASE_URL}documentation/`;
+  return el('footer', 'site-footer', open ? text('span', 'Times are Central. Amounts are in US dollars.') : null, help);
 }
 
 function skipLink(href: string, label: string, focus?: () => void) {
@@ -78,12 +81,6 @@ function banner(message: string, tone = 'warning', live = false) {
   const element = el('div', `notice notice-${tone}`, message);
   if (live) element.setAttribute('role', tone === 'error' ? 'alert' : 'status');
   return element;
-}
-
-function decorativeArrow(className = '') {
-  const arrow = el('span', className, '↗');
-  arrow.setAttribute('aria-hidden', 'true');
-  return arrow;
 }
 
 type FocusTarget =
@@ -176,7 +173,7 @@ function setLock(message = '', focus = false) {
   refreshController?.abort();
   refreshController = undefined;
   clearTimeout(expiryTimer);
-  document.title = 'Track · Private journal';
+  document.title = 'Track';
   renderLock(focus);
 }
 
@@ -194,18 +191,17 @@ function renderLock(focus = false) {
   input.minLength = 4;
   input.maxLength = 12;
   input.required = true;
-  input.placeholder = 'Enter your code';
   input.setAttribute('aria-describedby', 'unlock-description unlock-status');
   input.setAttribute('aria-invalid', 'false');
   const label = el('label', 'field-label', 'Access code');
   label.htmlFor = 'pin';
-  const submit = el('button', 'button button-primary unlock-button', 'Open journal', decorativeArrow('button-arrow'));
+  const submit = el('button', 'button button-primary unlock-button', 'Open');
   submit.type = 'submit';
   const status = el('p', 'form-status', lockMessage);
   status.id = 'unlock-status';
   status.setAttribute('role', 'status');
   status.setAttribute('aria-live', 'polite');
-  const description = text('p', 'Enter your code.', 'lock-description');
+  const description = text('p', 'A private betting journal. Enter the access code to open it.', 'lock-description');
   description.id = 'unlock-description';
   const form = el('form', 'unlock-form', label, input, submit, status);
   form.addEventListener('submit', async (event) => {
@@ -238,19 +234,17 @@ function renderLock(focus = false) {
       input.disabled = false;
       submit.removeAttribute('aria-busy');
       input.setAttribute('aria-invalid', 'true');
-      submit.replaceChildren('Open journal', decorativeArrow('button-arrow'));
+      submit.replaceChildren('Open');
       input.focus();
     }
   });
   const header = el('header', 'site-header lock-header', brand(), el('div', 'header-actions', themeToggle()));
-  const lockIcon = el('span', 'lock-icon', '↗');
-  lockIcon.setAttribute('aria-hidden', 'true');
-  const title = text('h1', 'Journal');
+  const title = text('h1', 'Track');
   title.id = 'lock-title';
-  const panel = el('section', 'unlock-panel', lockIcon, title, description, form, text('p', 'Records stay locked until you open them.', 'privacy-note'));
+  const panel = el('section', 'unlock-panel', title, description, form);
   const main = el('main', 'lock-main', panel);
   main.setAttribute('aria-labelledby', 'lock-title');
-  root.replaceChildren(skipLink('#pin', 'Skip to access code', () => input.focus()), el('div', 'site-shell lock-shell', header, main, footer()));
+  root.replaceChildren(skipLink('#pin', 'Skip to access code', () => input.focus()), el('div', 'site-shell lock-shell', header, main, footer(false)));
   if (focus) input.focus();
 }
 
@@ -335,7 +329,7 @@ function updateRefreshControl() {
 
 function updateSyncAge() {
   const ageNode = document.querySelector('.sync-age');
-  if (ageNode) ageNode.textContent = age(state?.updatedAt);
+  if (ageNode) ageNode.textContent = state ? age(state.updatedAt) : '';
 }
 
 function emptyState(title: string, message: string, live = false) {
@@ -350,7 +344,7 @@ function emptyState(title: string, message: string, live = false) {
 function renderJournal(restoreFocus = true) {
   if (!session) return;
   const view = captureView();
-  document.title = 'Track · Your journal';
+  document.title = 'Track';
   const refreshButton = button(refreshing ? 'Refreshing…' : 'Refresh', 'button button-quiet', () => void refresh());
   refreshButton.id = 'refresh';
   refreshButton.setAttribute('aria-busy', String(refreshing));
@@ -361,7 +355,7 @@ function renderJournal(restoreFocus = true) {
   const heading = text('h1', 'Your journal', 'sr-only');
   heading.id = 'journal-title';
   heading.tabIndex = -1;
-  const main = el('main', 'journal-main', heading, el('div', 'sync-line', text('span', age(state?.updatedAt), 'sync-age'), text('small', state?.updatedAt ? timestamp(state.updatedAt) : 'Not synced', 'muted')));
+  const main = el('main', 'journal-main', heading, el('div', 'sync-line', text('span', state ? age(state.updatedAt) : '', 'sync-age')));
   main.setAttribute('aria-labelledby', 'journal-title');
   if (!state) main.setAttribute('aria-busy', 'true');
   if (refreshError) main.append(banner(refreshError, 'error', refreshError !== announcedError));
@@ -408,7 +402,7 @@ function renderJournal(restoreFocus = true) {
       main.append(panel);
     }
   }
-  root.replaceChildren(skipLink('#journal-title', 'Skip to journal', focusJournalLanding), el('div', 'site-shell', header, main, footer()));
+  root.replaceChildren(skipLink('#journal-title', 'Skip to journal', focusJournalLanding), el('div', 'site-shell', header, main, footer(true)));
   announcedError = refreshError;
   restoreView(view, restoreFocus);
 }
@@ -434,7 +428,7 @@ function renderBook(book: BookState) {
   const equity = playthroughCredit ? book.tickets.reduce((sum, ticket) => sum + (ticket.status === 'void' ? 0 : ticket.stakeCents), 0) : book.availableCents;
   const hasGoal = Number.isFinite(book.targetCents) && book.targetCents > 0;
   const pct = hasGoal ? progress(equity, 0, book.targetCents) : 0;
-  const balance = el('section', 'balance-panel', el('div', 'balance-main', text('p', playthroughCredit ? 'Available credit' : 'Available', 'eyebrow'), text('p', money(book.availableCents), 'balance-value')));
+  const balance = el('section', 'balance-panel', el('div', 'balance-main', text('p', playthroughCredit ? 'Available credit' : 'Available', 'metric-label'), text('p', money(book.availableCents), 'balance-value')));
   const metric = (label: string, value: string, tone = '') => el('div', `metric ${tone}`, text('p', label, 'metric-label'), text('p', value, 'metric-value'));
   balance.append(el('div', 'balance-metrics', metric('Outstanding', money(book.outstandingCents)), metric('Realized P&L', signedMoney(book.realizedProfitCents), book.realizedProfitCents > 0 ? 'positive' : book.realizedProfitCents < 0 ? 'negative' : ''), metric('Staked today', money(book.dailyStakedCents))));
   const goal = el('div', `goal-row${hasGoal ? '' : ' goal-row-solo'}`, el('div', 'goal-copy', text('span', playthroughCredit ? 'Credit used' : 'Growth', 'metric-label'), text('span', hasGoal ? `${money(equity)} / ${money(book.targetCents)}` : money(equity), 'goal-amount')));
@@ -460,25 +454,25 @@ function renderBook(book: BookState) {
   return panel;
 }
 
-function sectionHeader(kicker: string, title: string, side?: Child) {
-  return el('div', 'section-heading', el('div', '', text('p', kicker, 'eyebrow'), text('h2', title)), side);
+function sectionHeader(title: string, side?: Child) {
+  return el('div', 'section-heading', text('h2', title), side);
 }
 
 function renderCard(card: Card | null) {
   const section = el('section', 'detail-panel card-panel');
   if (!card) {
-    section.append(sectionHeader('Card', 'None'), text('p', 'No card.', 'muted'));
+    section.append(sectionHeader('Card'), text('p', 'No card yet.', 'muted'));
     return section;
   }
   const planned = card.status === 'research' && card.plannedStakeCents ? card.plannedStakeCents : null;
   const labels = { ready: 'Proposed', skip: 'No bet', research: 'Research' };
   const status = labels[card.status] || 'Research';
-  section.append(sectionHeader('Card', calendarDate(card.date), text('span', status, `status-badge status-${card.status}`)));
+  section.append(sectionHeader(`Card for ${calendarDate(card.date)}`, text('span', status, `status-badge status-${card.status}`)));
   if (card.summary) section.append(text('p', card.summary, 'card-lead'));
   if (card.tier !== null) section.append(text('span', `Tier ${card.tier}`, 'tier-label'));
   if (card.selections.length) {
     const selections = el('ol', 'selections');
-    card.selections.forEach((selection, index) => selections.append(renderSelection(selection, index)));
+    card.selections.forEach((selection, index, all) => selections.append(renderSelection(selection, index, all.length)));
     section.append(selections);
   }
   const detail = (label: string, value: string) => el('div', '', text('span', label, 'quote-label'), text('strong', value, 'quote-value'));
@@ -502,7 +496,7 @@ function renderCard(card: Card | null) {
   const validSources = card.sources.flatMap((source) => {
     const url = safeSourceUrl(source.url);
     if (!url) return [];
-    const link = el('a', 'source-link', source.label, decorativeArrow(), el('span', 'sr-only', ' (opens in a new tab)'));
+    const link = el('a', 'source-link', source.label, el('span', 'sr-only', ' (opens in a new tab)'));
     link.href = url;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
@@ -514,11 +508,11 @@ function renderCard(card: Card | null) {
   return section;
 }
 
-function renderSelection(selection: Selection, index: number) {
-  const quoteLabel = selection.quoteBasis === 'comparison' ? `Comparison${selection.quoteSource ? ` · ${selection.quoteSource}` : ''}` : selection.quoteSource || 'Quote';
-  const number = text('span', String(index + 1).padStart(2, '0'), 'selection-number');
+function renderSelection(selection: Selection, index: number, total: number) {
+  const quoteLabel = selection.quoteBasis === 'comparison' ? `Comparison price${selection.quoteSource ? ` from ${selection.quoteSource}` : ''}` : selection.quoteSource || 'Quote';
+  const number = text('span', total > 1 ? `${index + 1}.` : '', 'selection-number');
   number.setAttribute('aria-hidden', 'true');
-  return el('li', 'selection', number, el('div', 'selection-copy', text('p', selection.event, 'selection-event'), text('h3', selection.pick, 'selection-pick'), text('p', selection.market, 'selection-market'), el('div', 'selection-meta', text('span', timestamp(selection.startTime)), text('span', priceLabel(selection.odds))), text('p', `${quoteLabel} · checked ${timestamp(selection.quotedAt)}`, 'quote-time')));
+  return el('li', total > 1 ? 'selection' : 'selection selection-only', total > 1 ? number : null, el('div', 'selection-copy', text('p', selection.event, 'selection-event'), text('h3', selection.pick, 'selection-pick'), text('p', selection.market, 'selection-market'), el('div', 'selection-meta', text('span', timestamp(selection.startTime)), text('span', priceLabel(selection.odds))), text('p', `${quoteLabel}, checked ${timestamp(selection.quotedAt)}`, 'quote-time')));
 }
 
 function renderHistory(tickets: Ticket[]) {
@@ -527,9 +521,9 @@ function renderHistory(tickets: Ticket[]) {
   const countValue = text('span', `${tickets.length}`);
   countValue.setAttribute('aria-hidden', 'true');
   count.append(countValue, text('span', `${tickets.length} ${tickets.length === 1 ? 'ticket' : 'tickets'}`, 'sr-only'));
-  section.append(sectionHeader('Placed', 'Tickets', count));
+  section.append(sectionHeader('Tickets', count));
   if (!tickets.length) {
-    section.append(text('p', 'No tickets.', 'muted'));
+    section.append(text('p', 'No tickets yet.', 'muted'));
     return section;
   }
   const list = el('div', 'ticket-list');
@@ -548,7 +542,7 @@ function renderHistory(tickets: Ticket[]) {
     const summary = el('summary', 'ticket-summary', el('div', 'ticket-summary-top', text('span', statusLabels[ticket.status] || 'Pending', `ticket-status ticket-${ticket.status}`), text('span', timestamp(ticket.placedAt), 'ticket-date')), el('div', 'ticket-summary-bottom', text('strong', title), amounts), text('span', 'View details', 'ticket-expand'));
     const ticketBody = el('div', 'ticket-body');
     const selections = el('ol', 'selections ticket-selections');
-    ticket.selections.forEach((selection, index) => selections.append(renderSelection(selection, index)));
+    ticket.selections.forEach((selection, index, all) => selections.append(renderSelection(selection, index, all.length)));
     ticketBody.append(selections);
     const rows = el('dl', 'ticket-facts');
     const fact = (label: string, value: string) => rows.append(el('div', '', el('dt', '', label), el('dd', '', value)));

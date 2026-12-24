@@ -57,7 +57,7 @@ export function americanOdds(decimal: number): string {
 export function priceLabel(odds: number | null): string {
   if (odds === null) return 'Price unconfirmed';
   if (!Number.isFinite(odds) || odds <= 1) return 'Unpriced';
-  return `${americanOdds(odds)} · ${(100 / odds).toFixed(1)}% implied`;
+  return `${americanOdds(odds)}, ${(100 / odds).toFixed(1)}% implied`;
 }
 
 export function formatMultiple(decimal: number | null | undefined, digits: number, missing: string): string {
